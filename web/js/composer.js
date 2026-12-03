@@ -1,8 +1,9 @@
 import { MAX_FILE_SIZE } from './files.js';
 import { createTextFile, textSendMode } from './longText.js';
+import { describeFile } from './file-types.js';
 import { t, notice, locale } from './i18n.js';
 import { formatBytes } from './format.js';
-import { el, icon, isModalOpen } from './ui.js';
+import { el, icon, isModalOpen, fileBadge } from './ui.js';
 
 const THUMBNAIL_LIMIT = 20 * 1024 * 1024;
 const THUMBNAIL_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
@@ -54,17 +55,22 @@ export function createComposer({ connected, sendText, uploadFiles, waitForSessio
     input.style.height = 'auto'; input.style.height = `${Math.min(140, Math.max(36, input.scrollHeight))}px`;
   }
   function update() {
-    sendButton.disabled = !connected() || pending || (!input.value.trim() && !queue.items.length);
+    const hasContent = Boolean(input.value.trim()) || queue.items.length > 0;
+    sendButton.disabled = !connected() || pending || !hasContent;
+    sendButton.setAttribute('data-active', String(hasContent && connected()));
+    sendButton.setAttribute('data-connected', String(connected()));
     attach.disabled = pending;
     status.textContent = notice(statusText); status.hidden = !statusText;
   }
   function renderAttachments() {
     previews.replaceChildren(); previews.hidden = !queue.items.length;
     for (const item of queue.items) {
-      const thumbnail = item.url ? el('img', { src: item.url, alt: '', onerror: e => { e.target.hidden = true; } }) : el('span', { class: 'file-icon' }, icon('file'));
+      const thumbnail = item.url
+        ? el('img', { src: item.url, alt: '', onerror: e => { e.target.hidden = true; } })
+        : fileBadge(describeFile(item.file.name).kind);
       previews.append(el('div', { class: 'attachment' }, thumbnail,
         el('div', { class: 'attachment-info' }, el('strong', { text: item.file.name }), el('small', { text: formatBytes(item.file.size) })),
-        el('button', { class: 'icon-button', 'aria-label': t('Remove attachment {name}', { name: item.file.name }), text: '×', onclick: () => queue.remove(item.key) })));
+        el('button', { class: 'icon-button', 'aria-label': t('Remove attachment {name}', { name: item.file.name }), onclick: () => queue.remove(item.key) }, icon('x'))));
     }
     update();
   }
@@ -90,6 +96,9 @@ export function createComposer({ connected, sendText, uploadFiles, waitForSessio
       finally { pending = false; resize(); update(); }
     } else if (sendText(original)) {
       input.value = ''; choice.hidden = true; statusText = ''; sendAttachments(); resize(); update();
+    } else {
+      statusText = 'Message not sent. Your text is still here.';
+      update();
     }
   }
   const listen = (node, type, handler) => node.addEventListener(type, handler, { signal: listeners.signal });

@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F7F8F7">
-  <meta name="description" content="EasyLAN — simple, offline local network chat and temporary file sharing. No accounts or cloud.">
+  <meta name="theme-color" content="#F7F8FA">
+  <meta name="description" content="EasyLAN — Same network. Chat and share. No accounts, no cloud, no internet required.">
   <title>EasyLAN</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script src="/js/theme-boot.js"></script>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
@@ -16,34 +17,142 @@
 <body>
   <div id="app" class="app-shell">
     <header class="topbar">
-      <div class="brand"><img src="/logo.svg" width="30" height="30" alt=""><span>Easy<span class="brand-lan">LAN</span></span></div>
-      <span class="network-label" data-i18n="Local Network">Local Network</span>
+      <div class="brand" aria-label="EasyLAN">
+        <img class="brand-logo" src="/logo.svg" width="28" height="28" alt="">
+        <span class="brand-name">Easy<span class="brand-lan">LAN</span></span>
+      </div>
+      <span class="network-badge">
+        <span class="network-dot" aria-hidden="true"></span>
+        <span data-i18n="Local Network">Local Network</span>
+      </span>
       <div class="topbar-actions">
-        <button id="devices-button" class="devices-button" aria-controls="devices-drawer" aria-expanded="false" data-label="View connected devices"><span class="device-symbol" aria-hidden="true">◉</span><span id="device-count">0 online</span></button>
-        <span id="connection-status" class="connection-status"><i class="status-dot" aria-hidden="true"></i><span>Connecting</span></span>
-        <button id="settings-button" class="icon-button" data-label="Settings"></button>
+        <button id="devices-button" class="devices-button" type="button" aria-controls="sidebar" aria-expanded="true" data-label="Toggle device sidebar">
+          <span id="devices-button-icon" class="devices-button-icon" aria-hidden="true"></span>
+          <span id="device-count">0 online</span>
+        </button>
+        <span id="connection-status" class="connection-status connecting" role="status">
+          <i class="status-dot" aria-hidden="true"></i>
+          <span id="connection-label">Connecting</span>
+        </span>
+        <button id="settings-button" class="icon-button" type="button" data-label="Settings"></button>
       </div>
     </header>
-    <main id="chat-main" class="chat-main">
-      <section id="messages" class="message-list" data-label="Chat messages">
-        <div id="message-stream" class="message-stream">
-          <div id="empty-state" class="empty-state"><img src="/logo.svg" width="44" height="44" alt=""><h1>EasyLAN</h1><p data-i18n="Same network. Chat and share.">Same network. Chat and share.</p><span data-i18n="Drop a file or send your first message.">Drop a file or send your first message.</span></div>
+
+    <div class="app-body">
+      <aside id="sidebar" class="sidebar" aria-label="Devices">
+        <div class="sidebar-inner">
+          <div class="sidebar-top">
+            <div class="sidebar-topline">
+              <p class="sidebar-eyebrow" data-i18n="My device">My device</p>
+              <button id="sidebar-close" class="icon-button icon-button-sm sidebar-close" type="button" data-label="Close device sidebar"></button>
+            </div>
+            <div class="my-device">
+              <span id="my-avatar" class="avatar avatar-lg" aria-hidden="true">?</span>
+              <div class="my-device-info">
+                <strong id="my-name">…</strong>
+                <small id="my-ip">—</small>
+              </div>
+              <button id="rename-button" class="icon-button" type="button" data-label="Change your name"></button>
+            </div>
+          </div>
+
+          <section class="sidebar-section" aria-labelledby="devices-heading">
+            <div class="sidebar-heading">
+              <h2 id="devices-heading" data-i18n="Online devices">Online devices</h2>
+              <span id="sidebar-count" class="count-badge">0</span>
+            </div>
+            <ul id="device-list" class="device-list" aria-labelledby="devices-heading"></ul>
+          </section>
+
+          <footer class="sidebar-footer">
+            <div class="sidebar-status-row">
+              <span class="sidebar-status-key" data-i18n="Connection">Connection</span>
+              <span id="sidebar-connection" class="sidebar-status-value"></span>
+            </div>
+            <div class="sidebar-status-row">
+              <span class="sidebar-status-key" data-i18n="Online">Online</span>
+              <span id="sidebar-online" class="sidebar-status-value">0</span>
+            </div>
+            <p class="sidebar-hint" data-i18n="Session-only chat. Files expire when the server stops.">Session-only chat. Files expire when the server stops.</p>
+          </footer>
         </div>
-      </section>
-      <button id="new-messages" class="new-message-button" hidden></button>
-      <section id="transfer-tray" class="transfer-tray" data-label="File transfers" hidden></section>
-      <div id="error-banner" class="error-banner" role="alert" hidden><span></span><button class="icon-button" data-label="Dismiss error">×</button></div>
-      <footer class="composer-area">
-        <div class="composer-shell">
-          <div id="attachments" class="attachment-queue" data-label="Attachments" hidden></div>
-          <div class="composer-row"><button id="attach-button" class="icon-button attach-button" data-label="Attach files"></button><input id="file-picker" type="file" multiple hidden><textarea id="draft" rows="1" data-label="Message" data-placeholder="Message, paste an image, or drop a file…"></textarea><button id="send-button" class="send-button" data-label="Send" disabled></button></div>
-          <div id="long-text-choice" class="long-text-prompt" role="status" hidden><span data-i18n="Long message detected. Send as:"></span><button id="send-message" class="text-button" data-i18n="Send as Message"></button><button id="send-txt" class="text-button" data-i18n="Send as TXT"></button></div>
-          <p id="composer-notice" class="composer-notice" role="status" hidden></p>
+      </aside>
+      <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" tabindex="-1" data-label="Close device sidebar" hidden></button>
+
+      <main id="chat-main" class="chat-main">
+        <header class="chat-header">
+          <div class="chat-heading">
+            <h1 class="chat-title" data-i18n="LAN Room">LAN Room</h1>
+            <p id="room-subtitle" class="chat-subtitle">Local network</p>
+          </div>
+          <span class="chat-session-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-i18n="Session only">Session only</span>
+          </span>
+        </header>
+
+        <div id="connection-banner" class="connection-banner" role="status" hidden>
+          <span class="banner-spinner" aria-hidden="true"></span>
+          <span id="connection-banner-text"></span>
         </div>
-      </footer>
-      <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true"><span data-i18n="Drop files to attach">Drop files to attach</span></div>
-    </main>
+
+        <section id="messages" class="message-list" role="log" aria-live="polite" aria-relevant="additions" aria-label="Chat messages">
+          <div id="message-stream" class="message-stream">
+            <div id="empty-state" class="empty-state">
+              <div class="empty-logo"><img src="/logo.svg" width="34" height="34" alt=""></div>
+              <h1>EasyLAN</h1>
+              <p data-i18n="Same network. Chat and share.">Same network. Chat and share.</p>
+              <span id="empty-hint" class="empty-hint">Drop a file or send your first message.</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="transfer-panel" class="transfer-panel" aria-label="File transfers" hidden>
+          <header class="transfer-panel-header">
+            <span class="transfer-panel-title" data-i18n="Transfers">Transfers</span>
+            <span id="transfer-count" class="count-badge"></span>
+          </header>
+          <div id="transfer-tray" class="transfer-tray"></div>
+        </section>
+
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <span id="error-icon" class="error-icon" aria-hidden="true"></span>
+          <span class="error-text"></span>
+          <button class="icon-button" type="button" data-label="Dismiss error"></button>
+        </div>
+
+        <footer class="composer-area">
+          <button id="new-messages" class="new-message-button" type="button" hidden></button>
+          <div class="composer-shell" role="group" aria-label="Message composer">
+            <div id="attachments" class="attachment-queue" aria-label="Attachments" hidden></div>
+            <div class="composer-row">
+              <button id="attach-button" class="icon-button composer-action" type="button" data-label="Attach files"></button>
+              <input id="file-picker" type="file" multiple hidden>
+              <textarea id="draft" rows="1" aria-label="Message" data-placeholder="Message or drop a file…"></textarea>
+              <button id="send-button" class="send-button" type="button" data-label="Send message" disabled></button>
+            </div>
+            <div id="long-text-choice" class="long-text-prompt" role="status" hidden>
+              <span data-i18n="Long message detected. Send as:">Long message detected. Send as:</span>
+              <button id="send-message" class="text-button" type="button" data-i18n="Send as Message">Send as Message</button>
+              <button id="send-txt" class="text-button" type="button" data-i18n="Send as TXT">Send as TXT</button>
+            </div>
+            <p id="composer-notice" class="composer-notice" role="status" hidden></p>
+          </div>
+          <p class="composer-hint" aria-hidden="true" data-i18n="Enter to send · Shift+Enter for a new line">Enter to send · Shift+Enter for a new line</p>
+        </footer>
+
+        <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+          <div class="drop-card">
+            <span id="drop-icon" class="drop-icon" aria-hidden="true"></span>
+            <strong data-i18n="Drop files to attach">Drop files to attach</strong>
+            <span data-i18n="Up to 1 GB per file">Up to 1 GB per file</span>
+          </div>
+        </div>
+      </main>
+    </div>
   </div>
+
+  <div id="toast-root" class="toast-region" aria-live="polite" aria-atomic="false"></div>
   <div id="modal-root"></div>
   <noscript>EasyLAN needs JavaScript for local chat and file transfers.</noscript>
   <script type="module" src="/js/app.js"></script>

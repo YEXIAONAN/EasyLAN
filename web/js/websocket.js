@@ -4,10 +4,10 @@ import { HARD_LONG_TEXT_LIMIT } from './longText.js';
 
 export const MAX_MESSAGE_SIZE = HARD_LONG_TEXT_LIMIT;
 export function useWebSocket(username, { changed = () => {}, messageReceived = () => {} } = {}) {
-  const messages = ref([]), devices = ref([]), state = ref('disconnected');
+  const messages = ref([]), devices = ref([]), state = ref('disconnected'), retries = ref(0);
   const clientId = ref(''), ownIds = ref(new Set()), ip = ref(''), error = ref('');
   const notification = useNotification(ownIds);
-  let socket, timer, attempts = 0, disposed = false;
+  let socket, timer, attempts = 0, disposed = false, everConnected = false;
   function connect() {
     if (disposed || !username.value || [WebSocket.OPEN, WebSocket.CONNECTING].includes(socket?.readyState)) return;
     state.value = 'connecting'; changed();
@@ -16,7 +16,8 @@ export function useWebSocket(username, { changed = () => {}, messageReceived = (
     socket = current;
     current.onopen = () => {
       if (socket !== current || disposed) return;
-      state.value = 'connected'; attempts = 0;
+      everConnected = true;
+      state.value = 'connected'; attempts = 0; retries.value = 0;
       current.send(JSON.stringify({ type: 'hello', username: username.value }));
       changed();
     };
@@ -40,8 +41,13 @@ export function useWebSocket(username, { changed = () => {}, messageReceived = (
     };
     current.onclose = () => {
       if (socket !== current || disposed) return;
-      socket = undefined; devices.value = []; state.value = 'disconnected'; changed();
-      timer = setTimeout(connect, Math.min(1000 * 2 ** attempts++, 15000));
+      socket = undefined; devices.value = [];
+      attempts += 1; retries.value = attempts;
+      // A live session gets a friendlier reconnecting phase. A server that has
+      // never been reached is shown as disconnected while we keep retrying.
+      state.value = everConnected && attempts < 5 ? 'reconnecting' : 'disconnected';
+      changed();
+      timer = setTimeout(connect, Math.min(1000 * 2 ** Math.min(attempts - 1, 4), 15000));
     };
     current.onerror = () => current.close();
   }
@@ -63,5 +69,5 @@ export function useWebSocket(username, { changed = () => {}, messageReceived = (
   function dispose() {
     disposed = true; clearTimeout(timer); unsubscribe(); socket?.close(); notification.dispose();
   }
-  return { messages, devices, state, clientId, ownIds, ip, error, sendText, ...notification, dispose };
+  return { messages, devices, state, retries, clientId, ownIds, ip, error, sendText, ...notification, dispose };
 }
