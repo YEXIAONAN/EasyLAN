@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
 )
@@ -88,5 +89,68 @@ func TestChatBroadcastAndIdentity(t *testing.T) {
 	readType(t, c, "presence")
 	b.Close()
 	for readType(t, a, "presence").Online != 2 {
+	}
+}
+
+func TestReplyContextIsSanitizedAndBroadcast(t *testing.T) {
+	hub := NewHub()
+	defer hub.Close()
+	srv := httptest.NewServer(http.HandlerFunc(hub.ServeWS))
+	defer srv.Close()
+	dial := func(name string) *websocket.Conn {
+		conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"?username="+name, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { conn.Close() })
+		return conn
+	}
+	a, b := dial("Sender"), dial("Reader")
+	readType(t, a, "welcome")
+	readType(t, b, "welcome")
+	for readType(t, a, "presence").Online != 2 {
+	}
+
+	if err := a.WriteJSON(map[string]any{
+		"type":    "text",
+		"content": "with reply",
+		"replyTo": map[string]string{
+			"id":       "abc123",
+			"username": "Original Sender",
+			"excerpt":  "line one\nline two",
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	msg := readType(t, b, "text")
+	if msg.Content != "with reply" || msg.ReplyTo == nil {
+		t.Fatalf("reply context missing: %+v", msg)
+	}
+	if msg.ReplyTo.ID != "abc123" || msg.ReplyTo.Username != "Original Sender" || msg.ReplyTo.Excerpt != "line one line two" {
+		t.Fatalf("reply context not normalized: %+v", msg.ReplyTo)
+	}
+
+	if err := a.WriteJSON(map[string]any{
+		"type":    "text",
+		"content": "invalid reply",
+		"replyTo": map[string]string{"id": "", "username": "Reader", "excerpt": "x"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if msg := readType(t, b, "text"); msg.ReplyTo != nil {
+		t.Fatalf("invalid reply reference was accepted: %+v", msg.ReplyTo)
+	}
+
+	long := strings.Repeat("中", 260)
+	if err := a.WriteJSON(map[string]any{
+		"type":    "text",
+		"content": "long reply excerpt",
+		"replyTo": map[string]string{"id": "abc123", "username": "Reader", "excerpt": long},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	msg = readType(t, b, "text")
+	if msg.ReplyTo == nil || utf8.RuneCountInString(msg.ReplyTo.Excerpt) != 201 {
+		t.Fatalf("reply excerpt was not bounded: %+v", msg.ReplyTo)
 	}
 }

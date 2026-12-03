@@ -101,7 +101,7 @@ func (h *Hub) receive(c *client, msg Message) {
 		c.error("Could not generate a message ID. Try again.")
 		return
 	}
-	h.enqueueLocked(Message{Type: "text", ID: id, ClientID: d.ID, Username: d.Username, IP: d.IP, Content: msg.Content, Timestamp: time.Now().Unix()})
+	h.enqueueLocked(Message{Type: "text", ID: id, ClientID: d.ID, Username: d.Username, IP: d.IP, Content: msg.Content, ReplyTo: sanitizeReply(msg.ReplyTo), Timestamp: time.Now().Unix()})
 }
 
 func (h *Hub) Broadcast(msg Message) {

@@ -49,6 +49,8 @@ const paths = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
   arrowDown: '<path d="M12 4v14m-6-6 6 6 6-6"/>',
   maximize: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5"/>',
+  reply: '<path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6v1"/>',
+  more: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
 };
 
 export function icon(name) {

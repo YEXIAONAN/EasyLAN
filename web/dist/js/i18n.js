@@ -229,6 +229,13 @@ Object.assign(zh, {
     "Zoom out": "缩小",
     "If preview is unavailable in this browser, download the file or open it in a new tab.": "若浏览器无法显示预览，请下载文件或在新标签页中打开。",
     "Open PDF in a new tab": "在新标签页打开 PDF",
+    "Message actions": "消息操作",
+    "Reply": "回复",
+    "Cancel reply": "取消回复",
+    "Replying to {name}": "回复 {name}",
+    "Go to replied message from {name}": "跳转到 {name} 的原消息",
+    "Original message is no longer available in this session.": "原消息已不在当前会话中。",
+    "Mention a device": "提及设备",
 });
 
 function applyDocumentLanguage() {

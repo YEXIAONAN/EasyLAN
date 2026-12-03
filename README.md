@@ -10,7 +10,7 @@ Go + WebSocket + 原生 HTML/CSS/JavaScript。所有资源嵌入单个二进制�
 
 ## 使用
 
-从 [EasyLAN v1.3.0 Release](https://github.com/YEXIAONAN/EasyLAN/releases/tag/v1.3.0) 下载对应系统与 CPU 的压缩包，解压后启动 `easylan`（Windows 为 `easylan.exe`），默认监听 `0.0.0.0:8787`。其他设备访问终端显示的 LAN 地址。输入设备名称后即可使用。
+从 [EasyLAN v1.4.0 Release](https://github.com/YEXIAONAN/EasyLAN/releases/tag/v1.4.0) 下载对应系统与 CPU 的压缩包，解压后启动 `easylan`（Windows 为 `easylan.exe`），默认监听 `0.0.0.0:8787`。其他设备访问终端显示的 LAN 地址。输入设备名称后即可使用。
 
 ```sh
 ./easylan
@@ -25,6 +25,8 @@ Go + WebSocket + 原生 HTML/CSS/JavaScript。所有资源嵌入单个二进制�
 - 图片发送完成后直接显示缩略图，点击查看大图并支持放大。普通文件按类型显示图标、名称、大小、状态和下载入口；文本、图片与 PDF 可预览，其他类型保持下载。
 - 上传任务在输入框上方展示进度、速度、状态以及 Pause / Resume / Cancel / Retry。
 - 同一连接两分钟内的相邻消息合并显示；身份、内容与顺序保持原样。断线重连、在线人数与设备列表全部来自真实 WebSocket presence。
+- 悬停消息显示操作入口，可复制或引用回复；引用卡片可点击定位原消息。输入 `@` 可自动补全在线设备，消息中的提及会高亮，被提及的消息有独立强调。
+- 回复通过向后兼容的 `replyTo` 元数据传递，不改变文本内容；不支持该字段的旧客户端仍能正常收到正文。
 - 顶栏 Settings 包含设备名称、外观主题（浅色 / 深色 / 跟随系统）、语言、发送/接收声音、设备与连接信息、版本、GitHub 与 About。
 - 支持 English / 简体中文，默认英文。主题选择保存在 `localchat.theme`，跟随系统时响应 `prefers-color-scheme`。
 
@@ -132,19 +134,19 @@ git tag v1.2.2
 git push origin v1.2.2
 ```
 
-Tag 自动决定 Release 版本；当前 `EasyLAN v1.3.0` 支持六个平台：
+Tag 自动决定 Release 版本；当前 `EasyLAN v1.4.0` 支持六个平台：
 
 | 平台 | 压缩包 |
 | --- | --- |
-| Windows AMD64 / ARM64 | `easylan-v1.3.0-windows-{amd64,arm64}.zip` |
-| Linux AMD64 / ARM64 | `easylan-v1.3.0-linux-{amd64,arm64}.tar.gz` |
-| macOS Intel / Apple Silicon | `easylan-v1.3.0-darwin-{amd64,arm64}.tar.gz` |
+| Windows AMD64 / ARM64 | `easylan-v1.4.0-windows-{amd64,arm64}.zip` |
+| Linux AMD64 / ARM64 | `easylan-v1.4.0-linux-{amd64,arm64}.tar.gz` |
+| macOS Intel / Apple Silicon | `easylan-v1.4.0-darwin-{amd64,arm64}.tar.gz` |
 
 ZIP 包含 `easylan.exe`，tar.gz 包含可执行的 `easylan`，另上传 `SHA256SUMS.txt`。Tag 自动注入版本，所有目标 `CGO_ENABLED=0`。
 
 ```sh
 ./scripts/build-release.sh               # 本地检查并生成 dev 六平台包，不发布
-VERSION=v1.3.0 ./scripts/build-release.sh # 本地验证指定版本，不创建 Tag
+VERSION=v1.4.0 ./scripts/build-release.sh # 本地验证指定版本，不创建 Tag
 (cd release && sha256sum -c SHA256SUMS.txt) # Linux；macOS 用 shasum -a 256 -c
 ```
 

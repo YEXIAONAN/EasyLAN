@@ -23,6 +23,14 @@ type Device struct {
 	IP       string `json:"ip"`
 }
 
+// Reply is optional quote metadata. It is an additive, omitempty protocol
+// field so older clients continue to work unchanged.
+type Reply struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Excerpt  string `json:"excerpt"`
+}
+
 type Message struct {
 	Type      string   `json:"type"`
 	ID        string   `json:"id,omitempty"`
@@ -32,6 +40,7 @@ type Message struct {
 	Content   string   `json:"content,omitempty"`
 	Timestamp int64    `json:"timestamp,omitempty"`
 	File      *File    `json:"file,omitempty"`
+	ReplyTo   *Reply   `json:"replyTo,omitempty"`
 	Devices   []Device `json:"devices,omitempty"`
 	Online    int      `json:"online,omitempty"`
 }
@@ -55,4 +64,33 @@ func ValidUsername(name string) bool {
 		}
 	}
 	return true
+}
+
+// sanitizeReply bounds client-supplied quote metadata. Invalid references are
+// dropped without rejecting the message body they belong to.
+func sanitizeReply(reply *Reply) *Reply {
+	if reply == nil {
+		return nil
+	}
+	id := strings.TrimSpace(reply.ID)
+	username := strings.TrimSpace(reply.Username)
+	excerpt := strings.TrimSpace(reply.Excerpt)
+	if id == "" || len(id) > 64 || !ValidUsername(username) {
+		return nil
+	}
+	excerpt = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, excerpt)
+	excerpt = strings.TrimSpace(excerpt)
+	if excerpt == "" {
+		excerpt = username
+	}
+	runes := []rune(excerpt)
+	if len(runes) > 200 {
+		excerpt = string(runes[:200]) + "…"
+	}
+	return &Reply{ID: id, Username: username, Excerpt: excerpt}
 }

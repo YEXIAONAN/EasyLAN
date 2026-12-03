@@ -66,12 +66,13 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 			Type     string `json:"type"`
 			Username string `json:"username"`
 			Content  string `json:"content"`
+			ReplyTo  *Reply `json:"replyTo"`
 		}
 		if err := json.Unmarshal(data, &incoming); err != nil {
 			c.error("Invalid JSON message.")
 			continue
 		}
-		h.receive(c, Message{Type: incoming.Type, Username: strings.TrimSpace(incoming.Username), Content: incoming.Content})
+		h.receive(c, Message{Type: incoming.Type, Username: strings.TrimSpace(incoming.Username), Content: incoming.Content, ReplyTo: incoming.ReplyTo})
 	}
 }
 

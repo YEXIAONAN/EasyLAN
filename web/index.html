@@ -124,11 +124,20 @@
         <footer class="composer-area">
           <button id="new-messages" class="new-message-button" type="button" hidden></button>
           <div class="composer-shell" role="group" aria-label="Message composer">
+            <div id="reply-preview" class="reply-preview" hidden>
+              <span id="reply-preview-icon" class="reply-preview-icon" aria-hidden="true"></span>
+              <div class="reply-preview-body">
+                <strong id="reply-preview-author"></strong>
+                <span id="reply-preview-excerpt"></span>
+              </div>
+              <button id="reply-preview-cancel" class="icon-button icon-button-sm" type="button" data-label="Cancel reply"></button>
+            </div>
             <div id="attachments" class="attachment-queue" aria-label="Attachments" hidden></div>
+            <div id="mention-popover" class="mention-popover" role="listbox" data-label="Mention a device" hidden></div>
             <div class="composer-row">
               <button id="attach-button" class="icon-button composer-action" type="button" data-label="Attach files"></button>
               <input id="file-picker" type="file" multiple hidden>
-              <textarea id="draft" rows="1" aria-label="Message" data-placeholder="Message or drop a file…"></textarea>
+              <textarea id="draft" rows="1" aria-label="Message" aria-autocomplete="list" aria-controls="mention-popover" aria-expanded="false" data-placeholder="Message or drop a file…"></textarea>
               <button id="send-button" class="send-button" type="button" data-label="Send message" disabled></button>
             </div>
             <div id="long-text-choice" class="long-text-prompt" role="status" hidden>

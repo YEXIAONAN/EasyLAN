@@ -44,7 +44,11 @@ client = useWebSocket(username, {
     messages?.append(message);
   },
 });
-messages = createMessageView(client.ownIds);
+messages = createMessageView(client.ownIds, {
+  getUsername: () => username.value,
+  onReply: message => composer?.setReply(message),
+  onNotice: text => toaster?.show(text, 'info'),
+});
 uploads = useUpload(username, client.clientId, schedule);
 toaster = createToaster(document.querySelector('#toast-root'));
 sidebar = createDeviceSidebar({
@@ -72,6 +76,8 @@ composer = createComposer({
   uploadFiles,
   waitForSession: uploads.waitForSession,
   report,
+  mentions: () => client.devices.value,
+  ownId: () => client.clientId.value,
 });
 const disposeDrop = installFileDrop(composer.enqueueFiles);
 

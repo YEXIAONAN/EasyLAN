@@ -20,6 +20,16 @@ test('rename updates the live connection without reconnecting, and explicit clea
   assert.equal(sockets.length, 1); assert.deepEqual(ws.sent.at(-1), { type: 'hello', username: 'New name' });
   client.dispose(); username.value = 'After close'; assert.equal(sockets.length, 1);
 });
+test('reply metadata is additive, bounded by the client and omitted for plain messages', () => {
+  const sockets = environment(), client = useWebSocket(ref('Waiting'));
+  const ws = sockets[0]; ws.readyState = 1; ws.onopen();
+  client.sendText('plain');
+  assert.equal('replyTo' in ws.sent.at(-1), false);
+  client.sendText('quoted', { id: 'message-1', username: 'Peer', excerpt: '@Waiting hello' });
+  assert.deepEqual(ws.sent.at(-1).replyTo, { id: 'message-1', username: 'Peer', excerpt: '@Waiting hello' });
+  client.dispose();
+});
+
 test('messages are delivered incrementally in original order and invalid JSON cannot break the next broadcast', () => {
   const sockets = environment(), received = []; const client = useWebSocket(ref('Waiting'), { messageReceived: m => received.push(m) });
   const ws = sockets[0]; ws.onmessage({ data: '{bad' });

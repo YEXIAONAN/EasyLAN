@@ -588,6 +588,7 @@
 }
 
 .composer-shell {
+  position: relative;
   padding: 6px 7px 7px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

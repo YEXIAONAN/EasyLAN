@@ -1,8 +1,10 @@
 import { groupMessages, presentText, messageTime } from './messages.js';
 import { t, systemMessage, notice } from './i18n.js';
 import { formatBytes } from './format.js';
-import { el, icon, button, copyText, avatar, fileBadge } from './ui.js';
+import { el, icon, button, avatar, fileBadge } from './ui.js';
 import { describeFile } from './file-types.js';
+import { splitMentions, mentionsName } from './mentions.js';
+import { showMessageMenu, closeMessageMenu } from './message-menu.js';
 import { canPreview, fileUrl, showPreview, downloadFile } from './preview.js';
 
 function timeParts(message) {
@@ -29,7 +31,11 @@ function actionButton(label, iconName, onclick) {
   return el('button', { class: 'file-action', type: 'button', onclick }, icon(iconName), el('span', { i18n: label }));
 }
 
-export function createMessageView(ownIds) {
+export function createMessageView(ownIds, {
+  getUsername = () => '',
+  onReply = () => {},
+  onNotice = () => {},
+} = {}) {
   const container = document.querySelector('#messages');
   const stream = document.querySelector('#message-stream');
   const empty = document.querySelector('#empty-state');
@@ -39,6 +45,7 @@ export function createMessageView(ownIds) {
   const controller = new AbortController();
   const timers = new Set();
   const systemNodes = [];
+  const messageNodes = new Map();
 
   function nearBottom() {
     return container.scrollHeight - container.scrollTop - container.clientHeight < 110;
@@ -136,45 +143,45 @@ export function createMessageView(ownIds) {
       error);
   }
 
+  function appendMentions(node, text) {
+    for (const token of splitMentions(text)) {
+      if (token.type === 'mention') node.append(el('span', { class: 'mention', text: token.text }));
+      else node.append(token.text);
+    }
+  }
+
+  function replyQuote(reply) {
+    if (!reply?.id || !reply.username) return null;
+    return el('button', {
+      class: 'reply-quote',
+      type: 'button',
+      'aria-label': t('Go to replied message from {name}', { name: reply.username }),
+      onclick: () => jumpTo(reply.id),
+    },
+    el('span', { class: 'reply-author', text: reply.username }),
+    el('span', { class: 'reply-excerpt', text: reply.excerpt || '' }));
+  }
+
   function textMessage(message) {
     const presented = presentText(message.content || '');
     const long = message.content.length > 1000 || message.content.split('\n').length > 12;
     const content = el(presented.code ? 'pre' : 'div', {
       class: `message-content${presented.code ? ' code-content' : ''}${long ? ' collapsed' : ''}`,
-      text: presented.text,
     });
-    const copy = el('button', {
-      class: 'icon-button copy-button',
-      type: 'button',
-      label: 'Copy message',
-      onclick: async () => {
-        try {
-          await copyText(message.content);
-          copy.replaceChildren(icon('check'));
-          copy.setAttribute('aria-label', t('Copied'));
-          const timer = setTimeout(() => {
-            timers.delete(timer);
-            copy.replaceChildren(icon('copy'));
-            copy.setAttribute('aria-label', t('Copy message'));
-          }, 2000);
-          timers.add(timer);
-        } catch {
-          copy.replaceChildren(icon('alert'));
-          copy.title = t('Select text to copy');
-        }
-      },
-    }, icon('copy'));
+    if (presented.code) content.textContent = presented.text;
+    else appendMentions(content, presented.text);
 
     const bubble = el('div', { class: `text-message${presented.code ? ' code-message' : ''}` });
+    const quote = message.replyTo && replyQuote(message.replyTo);
+    if (quote) bubble.append(quote);
     if (presented.code) {
       bubble.append(
-        el('div', { class: 'code-toolbar' },
-          el('span', { text: presented.language }),
-          copy),
+        el('div', { class: 'code-toolbar' }, el('span', { text: presented.language })),
         content,
       );
     } else {
-      bubble.append(content, copy);
+      bubble.append(content);
+      if (mentionsName(presented.text, getUsername())) bubble.classList.add('mentions-me');
     }
 
     if (long) {
@@ -188,6 +195,26 @@ export function createMessageView(ownIds) {
       bubble.append(expand);
     }
     return bubble;
+  }
+
+  function jumpTo(id) {
+    const target = messageNodes.get(id);
+    if (!target) {
+      onNotice(t('Original message is no longer available in this session.'));
+      return;
+    }
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    target.classList.add('is-highlighted');
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      target.classList.remove('is-highlighted');
+    }, 1600);
+    timers.add(timer);
+  }
+
+  function copyContent(message) {
+    return message.type === 'text' ? (message.content || '') : (message.file?.name || '');
   }
 
   function append(message) {
@@ -223,8 +250,27 @@ export function createMessageView(ownIds) {
       last = { message, bubbles, time: timeNode };
     }
 
-    last.bubbles.append(el('div', { class: 'message-item' },
-      message.type === 'text' ? textMessage(message) : message.file && fileMessage(message)));
+    const contentNode = message.type === 'text' ? textMessage(message) : message.file && fileMessage(message);
+    const item = el('div', { class: 'message-item' }, contentNode);
+    if (message.id) {
+      item.dataset.messageId = message.id;
+      messageNodes.set(message.id, item);
+    }
+    const trigger = el('button', {
+      class: 'message-action-trigger',
+      type: 'button',
+      label: 'Message actions',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
+      onclick: () => showMessageMenu({
+        trigger,
+        own,
+        text: copyContent(message),
+        onReply: () => onReply(message),
+      }),
+    }, icon('more'));
+    item.append(trigger);
+    last.bubbles.append(item);
     const time = timeParts(message);
     last.time.textContent = time.label;
     last.time.setAttribute('datetime', time.iso);
@@ -256,6 +302,8 @@ export function createMessageView(ownIds) {
     updateEmpty,
     dispose() {
       controller.abort();
+      closeMessageMenu();
+      messageNodes.clear();
       for (const timer of timers) clearTimeout(timer);
     },
   };

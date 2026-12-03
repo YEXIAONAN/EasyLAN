@@ -80,6 +80,11 @@
     max-width: 82%;
   }
 
+  .message-action-trigger {
+    opacity: 0.55;
+    pointer-events: auto;
+  }
+
   .toast-region {
     top: calc(var(--topbar-height) + 64px);
     right: 12px;
@@ -235,18 +240,26 @@
     max-height: 232px;
   }
 
-  .copy-button {
-    position: static;
-    float: right;
-    margin: 0 0 4px 6px;
-    opacity: 1;
-    background: transparent;
-    box-shadow: none;
+  .mention-popover {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 190px;
   }
 
-  .code-toolbar .copy-button {
-    float: none;
-    margin: 0;
+  .reply-preview {
+    margin-inline: 0;
+  }
+
+  .message-action-trigger {
+    width: 24px;
+    height: 24px;
+    left: calc(100% - 2px);
+  }
+
+  .own .message-action-trigger {
+    right: calc(100% - 2px);
+    left: auto;
   }
 
   .composer-area {

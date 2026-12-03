@@ -51,12 +51,20 @@ export function useWebSocket(username, { changed = () => {}, messageReceived = (
     };
     current.onerror = () => current.close();
   }
-  function sendText(content) {
+  function sendText(content, replyTo) {
     if (new TextEncoder().encode(content).length > MAX_MESSAGE_SIZE) error.value = 'Message is too large. Consider sending it as a file.';
     else if (socket?.readyState !== WebSocket.OPEN) error.value = 'Waiting for a connection. Your message is still here.';
     else if (socket.bufferedAmount > MAX_MESSAGE_SIZE * 6) error.value = 'Previous message is still sending. Try again in a moment.';
     else {
-      socket.send(JSON.stringify({ type: 'text', username: username.value, content }));
+      const message = { type: 'text', username: username.value, content };
+      if (replyTo?.id) {
+        message.replyTo = {
+          id: String(replyTo.id).slice(0, 64),
+          username: String(replyTo.username || '').slice(0, 32),
+          excerpt: String(replyTo.excerpt || '').slice(0, 200),
+        };
+      }
+      socket.send(JSON.stringify(message));
       return true;
     }
     changed(); return false;
